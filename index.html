@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatterbox</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e4e0d8;
+    --text: #1a1814;
+    --muted: #8c8880;
+    --accent: #d4622a;
+    --accent-light: #fdf0ea;
+    --sent: #1a1814;
+    --sent-text: #f5f3ee;
+    --recv: #ffffff;
+    --recv-text: #1a1814;
+    --green: #2d9e6b;
+    --red: #c0392b;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* JOIN SCREEN */
+  #join-screen {
+    width: 360px;
+    background: var(--surface);
+    border-radius: 28px;
+    border: 1px solid var(--border);
+    padding: 36px 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+
+  .join-icon { font-size: 40px; margin-bottom: 14px; }
+  .join-title { font-size: 24px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; margin-bottom: 6px; }
+  .join-sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 28px; }
+
+  .join-field { margin-bottom: 14px; text-align: left; }
+  .join-field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .join-field input, .join-field select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 14px; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; color: var(--text); outline: none;
+    transition: border-color 0.2s; cursor: pointer;
+  }
+  .join-field input:focus, .join-field select:focus { border-color: #c0b8ae; }
+  .join-field input::placeholder { color: var(--muted); }
+
+  #join-btn {
+    width: 100%; background: var(--sent); color: var(--sent-text);
+    border: none; border-radius: 14px; padding: 13px;
+    font-size: 15px; font-weight: 500; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; margin-top: 4px; transition: opacity 0.15s;
+  }
+  #join-btn:hover { opacity: 0.85; }
+
+  /* CHAT APP */
+  #app {
+    width: 420px; height: 720px;
+    background: var(--surface); border-radius: 28px;
+    border: 1px solid var(--border);
+    display: none; flex-direction: column; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+  }
+
+  header {
+    padding: 14px 18px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); flex-shrink: 0;
+  }
+
+  .hdr-av {
+    width: 38px; height: 38px; border-radius: 13px;
+    background: var(--sent); display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 600; color: var(--sent-text); flex-shrink: 0;
+  }
+
+  .hdr-info { flex: 1; }
+  .hdr-name { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+  .hdr-status { font-size: 11.5px; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+
+  #status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  #status-dot.offline { background: var(--red); }
+  #status-dot.loading { background: var(--accent); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #status-text { color: var(--green); font-size: 11.5px; }
+  #status-text.offline { color: var(--red); }
+  #status-text.loading { color: var(--accent); }
+
+  .hdr-right { display: flex; align-items: center; gap: 8px; }
+
+  .lang-badge {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 5px 10px;
+    font-size: 12px; font-weight: 500; color: var(--muted);
+  }
+
+  .leave-btn {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 13px; transition: background 0.15s;
+  }
+  .leave-btn:hover { background: #fde8e8; border-color: #fad0c4; }
+
+  /* MESSAGES */
+  #messages {
+    flex: 1; overflow-y: auto; padding: 18px 14px;
+    display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth;
+  }
+  #messages::-webkit-scrollbar { width: 0; }
+
+  .chat-welcome { text-align: center; padding: 20px 12px 4px; }
+  .chat-welcome-icon { font-size: 30px; margin-bottom: 10px; }
+  .chat-welcome h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .chat-welcome p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .divider {
+    text-align: center; font-size: 11px; color: var(--muted);
+    font-family: 'DM Mono', monospace; position: relative; margin: 4px 0;
+  }
+  .divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 26%; height: 1px; background: var(--border); }
+  .divider::before { left: 0; }
+  .divider::after { right: 0; }
+
+  .msg-row { display: flex; flex-direction: column; animation: slideUp 0.2s ease; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-row.sent { align-items: flex-end; }
+  .msg-row.recv { align-items: flex-start; }
+
+  .sender-label { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-bottom: 3px; padding: 0 3px; }
+
+  .bubble {
+    max-width: 78%; padding: 10px 14px; border-radius: 18px;
+    font-size: 14px; line-height: 1.5; word-break: break-word;
+  }
+  .bubble.sent { background: var(--sent); color: var(--sent-text); border-bottom-right-radius: 5px; }
+  .bubble.recv { background: var(--recv); color: var(--recv-text); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
+
+  .bubble-meta { display: flex; align-items: center; gap: 7px; margin-top: 4px; padding: 0 2px; }
+  .msg-time { font-size: 10.5px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .lang-tag { font-size: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .tr-btn {
+    font-size: 10.5px; color: var(--accent); background: var(--accent-light);
+    border: none; border-radius: 6px; padding: 2px 8px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; transition: opacity 0.15s;
+  }
+  .tr-btn:hover { opacity: 0.7; }
+  .tr-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .tr-bubble {
+    max-width: 78%; margin-top: 4px; padding: 7px 12px;
+    background: var(--accent-light); border: 1px solid rgba(212,98,42,0.15);
+    border-radius: 12px; font-size: 12.5px; color: var(--accent);
+    font-style: italic; line-height: 1.45; display: none; animation: slideUp 0.15s ease;
+  }
+  .tr-bubble.show { display: block; }
+
+  .sys-msg { text-align: center; font-size: 11.5px; color: var(--muted); padding: 2px 0; font-style: italic; }
+
+  /* Typing */
+  .typing-bubble {
+    background: var(--recv); border: 1px solid var(--border);
+    border-radius: 18px; border-bottom-left-radius: 5px;
+    padding: 11px 15px; display: flex; gap: 4px; align-items: center;
+  }
+  .td { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce 1.1s infinite; }
+  .td:nth-child(2) { animation-delay: 0.18s; }
+  .td:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+  /* INPUT */
+  #input-bar {
+    padding: 11px 13px 13px; border-top: 1px solid var(--border);
+    display: flex; align-items: flex-end; gap: 8px;
+    background: var(--surface); flex-shrink: 0;
+  }
+
+  #msg-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 10px 14px; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; color: var(--text);
+    resize: none; outline: none; min-height: 42px; max-height: 90px;
+    line-height: 1.45; transition: border-color 0.2s;
+  }
+  #msg-input::placeholder { color: var(--muted); }
+  #msg-input:focus { border-color: #c0b8ae; }
+  #msg-input:disabled { opacity: 0.5; }
+
+  #send-btn {
+    width: 42px; height: 42px; border-radius: 14px; background: var(--sent);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: transform 0.15s;
+  }
+  #send-btn:hover { transform: scale(1.06); }
+  #send-btn:active { transform: scale(0.95); }
+  #send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  #send-btn svg { fill: white; width: 16px; height: 16px; }
+</style>
+</head>
+<body>
+
+<!-- JOIN SCREEN -->
+<div id="join-screen">
+  <div class="join-icon">💬</div>
+  <div class="join-title">Chatterbox</div>
+  <div class="join-sub">Enter your name and pick your language to join the chat.</div>
+
+  <div class="join-field">
+    <label>Your Name</label>
+    <input type="text" id="input-name" placeholder="e.g. Aryan" maxlength="24" />
+  </div>
+
+  <div class="join-field">
+    <label>Your Language</label>
+    <select id="input-lang">
+      <option value="English">🇬🇧 English</option>
+      <option value="Hindi">🇮🇳 Hindi</option>
+      <option value="Spanish">🇪🇸 Spanish</option>
+      <option value="French">🇫🇷 French</option>
+      <option value="Arabic">🇸🇦 Arabic</option>
+      <option value="Chinese">🇨🇳 Chinese</option>
+      <option value="German">🇩🇪 German</option>
+      <option value="Japanese">🇯🇵 Japanese</option>
+      <option value="Portuguese">🇧🇷 Portuguese</option>
+      <option value="Russian">🇷🇺 Russian</option>
+      <option value="Korean">🇰🇷 Korean</option>
+    </select>
+  </div>
+
+  <button id="join-btn" onclick="joinChat()">Join Chat →</button>
+</div>
+
+<!-- CHAT APP -->
+<div id="app">
+  <header>
+    <div class="hdr-av" id="hdr-av">C</div>
+    <div class="hdr-info">
+      <div class="hdr-name">Chatterbox</div>
+      <div class="hdr-status">
+        <div id="status-dot" class="offline"></div>
+        <span id="status-text" class="offline">Connecting…</span>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="lang-badge" id="lang-badge">🇬🇧 EN</div>
+      <div class="leave-btn" title="Leave chat" onclick="leaveChat()">✕</div>
+    </div>
+  </header>
+
+  <div id="messages">
+    <div class="chat-welcome">
+      <div class="chat-welcome-icon">👋</div>
+      <h3>You joined the chat</h3>
+      <p>Messages in other languages will show a Translate button.</p>
+    </div>
+    <div class="divider">Today</div>
+  </div>
+
+  <div id="input-bar">
+    <textarea id="msg-input" placeholder="Type a message…" rows="1" disabled></textarea>
+    <button id="send-btn" disabled>
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+const langFlags = { English:'🇬🇧',Hindi:'🇮🇳',Spanish:'🇪🇸',French:'🇫🇷',Arabic:'🇸🇦',Chinese:'🇨🇳',German:'🇩🇪',Japanese:'🇯🇵',Portuguese:'🇧🇷',Russian:'🇷🇺',Korean:'🇰🇷' };
+const langCodes = { English:'EN',Hindi:'HI',Spanish:'ES',French:'FR',Arabic:'AR',Chinese:'ZH',German:'DE',Japanese:'JA',Portuguese:'PT',Russian:'RU',Korean:'KO' };
+
+let myName = '', myLang = '', lastId = 0, pollTimer = null;
+
+// ── Join ─────────────────────────────────────
+async function joinChat() {
+  const name = document.getElementById('input-name').value.trim();
+  const lang = document.getElementById('input-lang').value;
+  if (!name) { document.getElementById('input-name').focus(); return; }
+  myName = name; myLang = lang;
+
+  document.getElementById('join-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('hdr-av').textContent = name[0].toUpperCase();
+  document.getElementById('lang-badge').textContent = `${langFlags[lang]} ${langCodes[lang]}`;
+
+  setStatus('loading', 'Connecting…');
+  try {
+    const res = await fetch(`${API}/health`);
+    if (!res.ok) throw new Error();
+    setStatus('online', `${name} · ${lang}`);
+    document.getElementById('msg-input').disabled = false;
+    document.getElementById('send-btn').disabled = false;
+    await postMessage('__join__');
+    pollTimer = setInterval(poll, 1500);
+  } catch {
+    setStatus('offline', 'Server offline — run: node server.js');
+  }
+}
+
+function setStatus(state, text) {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  dot.className = state === 'online' ? '' : state;
+  txt.className = state === 'online' ? '' : state;
+  txt.textContent = text;
+}
+
+// ── Poll for new messages ────────────────────
+async function poll() {
+  try {
+    const res = await fetch(`${API}/messages?since=${lastId}`);
+    if (!res.ok) return;
+    const { messages } = await res.json();
+    messages.forEach(renderMsg);
+  } catch {}
+}
+
+// ── Send ─────────────────────────────────────
+document.getElementById('send-btn').onclick = send;
+document.getElementById('msg-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+document.getElementById('msg-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 90) + 'px';
+});
+
+async function send() {
+  const inp = document.getElementById('msg-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = ''; inp.style.height = 'auto';
+  await postMessage(text);
+}
+
+async function postMessage(text) {
+  await fetch(`${API}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sender: myName, language: myLang, text }),
+  });
+}
+
+// ── Render a message from server ─────────────
+function renderMsg(msg) {
+  if (msg.id <= lastId) return;
+  lastId = msg.id;
+
+  const msgs = document.getElementById('messages');
+  const isMine = msg.sender === myName;
+
+  // System events
+  if (msg.text === '__join__' || msg.text === '__leave__') {
+    const d = document.createElement('div');
+    d.className = 'sys-msg';
+    d.textContent = `${msg.sender} ${msg.text === '__join__' ? 'joined' : 'left'} the chat`;
+    msgs.appendChild(d);
+    return scrollBottom();
+  }
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${isMine ? 'sent' : 'recv'}`;
+  const id = 'msg_' + msg.id;
+  const showTr = !isMine && msg.language !== myLang;
+
+  row.innerHTML = `
+    ${!isMine ? `<div class="sender-label">${esc(msg.sender)} <span class="lang-tag">${msg.language}</span></div>` : ''}
+    <div class="bubble ${isMine ? 'sent' : 'recv'}" id="${id}">${esc(msg.text)}</div>
+    <div class="bubble-meta">
+      <span class="msg-time">${timeNow()}</span>
+      ${showTr ? `<button class="tr-btn" onclick="translate('${id}',this,'${esc(msg.text).replace(/'/g,"\\'")}')">Translate</button>` : ''}
+    </div>
+    ${showTr ? `<div class="tr-bubble" id="tr_${id}"></div>` : ''}
+  `;
+
+  msgs.appendChild(row);
+  scrollBottom();
+}
+
+// ── Translate ─────────────────────────────────
+async function translate(id, btn, text) {
+  const tr = document.getElementById('tr_' + id);
+  if (!tr) return;
+  if (tr.classList.contains('show')) {
+    tr.classList.remove('show'); btn.textContent = 'Translate'; return;
+  }
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const res = await fetch(`${API}/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, targetLanguage: myLang }),
+    });
+    const data = await res.json();
+    tr.textContent = data.translation;
+    tr.classList.add('show');
+    btn.textContent = 'Hide';
+  } catch { btn.textContent = 'Translate'; }
+  btn.disabled = false;
+}
+
+// ── Leave ─────────────────────────────────────
+async function leaveChat() {
+  clearInterval(pollTimer); pollTimer = null;
+  await postMessage('__leave__');
+  lastId = 0;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('join-screen').style.display = 'block';
+  document.getElementById('input-name').value = '';
+  document.getElementById('msg-input').disabled = true;
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('messages').innerHTML = `
+    <div class="chat-welcome"><div class="chat-welcome-icon">👋</div>
+    <h3>You joined the chat</h3>
+    <p>Messages in other languages will show a Translate button.</p></div>
+    <div class="divider">Today</div>`;
+}
+
+// ── Helpers ───────────────────────────────────
+function timeNow() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function scrollBottom() {
+  const m = document.getElementById('messages'); m.scrollTop = m.scrollHeight;
+}
+document.getElementById('input-name').addEventListener('keydown', e => { if (e.key==='Enter') joinChat(); });
+</script>
+</body>
+</html>
